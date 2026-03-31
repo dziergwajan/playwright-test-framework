@@ -11,7 +11,7 @@ The framework follows industry-standard patterns to maximize maintainability and
 1. **Page Object Model (POM)** (`/pages`): Web elements and interactions are encapsulated into individual classes (`HomePage`, `LoginPage`, `ProductDetailPage`, `CheckoutPage`). Shared UI components like the navigation bar have their own class (`NavigationBar`). This separates element definitions from test logic, making pages reusable and maintainable.
 2. **Page Manager** (`/pages/PageManager.ts`): Coordinates access to all page objects and shared components through a single entry point, eliminating the need to instantiate pages individually in each test.
 3. **Service Object Model (SOM)** (`/services`): Reusable backend wrappers encapsulating Playwright's native `APIRequestContext`. Services handle authentication and data seeding (acting as API Page Objects), coordinated by an `ApiManager`.
-4. **Custom Fixtures** (`/fixtures/baseTest.ts`): Built on Playwright's `test.extend`, custom fixtures inject the `PageManager` (`app`), the `ApiManager` (`api`), and default test data (`defaultUser`) into every test automatically.
+4. **Custom Fixtures** (`/fixtures/baseTest.ts`): Built on Playwright's `test.extend`, custom fixtures inject the `PageManager` (`app`), the `ApiManager` (`api`), and default test data (`defaultUser`) into every test automatically. An `authenticatedPage` fixture provides a pre-authenticated browser session via API login, eliminating the need for UI login in hybrid and integration tests.
 5. **Data Management** (`/types` & `.env`): Test data (e.g., user credentials) is strictly typed via TypeScript interfaces and managed via environment variables (`.env`) to ensure security and scalability. Credentials are never hardcoded in the test code.
 
 ---
@@ -33,6 +33,7 @@ This framework targets the **[Practice Software Testing — Toolshop v5.0](https
 | Test Suite | Scenario | Description |
 |---|---|---|
 | `e2e/purchase-happy-path.spec.ts` | Login → Browse → Add to Cart → Checkout | Complete e-commerce purchase flow from login to order confirmation |
+| `hybrid/fast-checkout.spec.ts` | API Login + API Product Lookup → UI Checkout | Authenticates via API, fetches an in-stock product via API, then completes checkout through the UI |
 | `api/products.api.spec.ts` | API CRUD Verification | Validates `/products` JSON schemas, pagination, and fetching individual in-stock items |
 | `api/auth.api.spec.ts` | API Authentication | Asserts token generation on valid credentials and appropriate 401 errors on invalid logins |
 
@@ -92,6 +93,9 @@ npx playwright test tests/api/
 # Run ONLY UI/E2E tests
 npx playwright test tests/e2e/
 
+# Run ONLY Hybrid tests
+npx playwright test tests/hybrid/
+
 # Run tests with browser visible (Headed Mode)
 npx playwright test tests/e2e/ --headed
 
@@ -132,8 +136,10 @@ docker run --rm --env-file .env playwright-tests
 │   ├── api/                 # Pure API testing suites
 │   │   ├── auth.api.spec.ts
 │   │   └── products.api.spec.ts
-│   └── e2e/                 # UI End-to-End tests
-│       └── purchase-happy-path.spec.ts
+│   ├── e2e/                 # UI End-to-End tests
+│   │   └── purchase-happy-path.spec.ts
+│   └── hybrid/              # Hybrid API + UI tests
+│       └── fast-checkout.spec.ts
 ├── types/
 │   └── user.ts              # TypeScript interface for user data
 ├── services/
