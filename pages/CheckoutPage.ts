@@ -71,6 +71,7 @@ export class CheckoutPage {
     await this.stateInput.fill(address.state);
     await this.countryInput.fill(address.country);
     await this.postalCodeInput.fill(address.postalCode);
+    await this.postalCodeInput.blur(); // Ensures form validation triggers before clicking proceed
   }
 
   async proceedToPayment() {
