@@ -10,8 +10,9 @@ The framework follows industry-standard patterns to maximize maintainability and
 
 1. **Page Object Model (POM)** (`/pages`): Web elements and interactions are encapsulated into individual classes (`HomePage`, `LoginPage`, `ProductDetailPage`, `CheckoutPage`). Shared UI components like the navigation bar have their own class (`NavigationBar`). This separates element definitions from test logic, making pages reusable and maintainable.
 2. **Page Manager** (`/pages/PageManager.ts`): Coordinates access to all page objects and shared components through a single entry point, eliminating the need to instantiate pages individually in each test.
-3. **Custom Fixtures** (`/fixtures/baseTest.ts`): Built on Playwright's `test.extend`, custom fixtures inject the `PageManager` (`app`) and default test data (`defaultUser`) into every test automatically.
-4. **Data Management** (`/types` & `.env`): Test data (e.g., user credentials) is strictly typed via TypeScript interfaces and managed via environment variables (`.env`) to ensure security and scalability. Credentials are never hardcoded in the test code.
+3. **Service Object Model (SOM)** (`/services`): Reusable backend wrappers encapsulating Playwright's native `APIRequestContext`. Services handle authentication and data seeding (acting as API Page Objects), coordinated by an `ApiManager`.
+4. **Custom Fixtures** (`/fixtures/baseTest.ts`): Built on Playwright's `test.extend`, custom fixtures inject the `PageManager` (`app`), the `ApiManager` (`api`), and default test data (`defaultUser`) into every test automatically.
+5. **Data Management** (`/types` & `.env`): Test data (e.g., user credentials) is strictly typed via TypeScript interfaces and managed via environment variables (`.env`) to ensure security and scalability. Credentials are never hardcoded in the test code.
 
 ---
 
@@ -31,7 +32,9 @@ This framework targets the **[Practice Software Testing — Toolshop v5.0](https
 
 | Test Suite | Scenario | Description |
 |---|---|---|
-| `purchase-happy-path.spec.ts` | Login → Browse → Add to Cart → Checkout | Complete e-commerce purchase flow from login to order confirmation |
+| `e2e/purchase-happy-path.spec.ts` | Login → Browse → Add to Cart → Checkout | Complete e-commerce purchase flow from login to order confirmation |
+| `api/products.api.spec.ts` | API CRUD Verification | Validates `/products` JSON schemas, pagination, and fetching individual in-stock items |
+| `api/auth.api.spec.ts` | API Authentication | Asserts token generation on valid credentials and appropriate 401 errors on invalid logins |
 
 ---
 
@@ -64,6 +67,7 @@ Edit the `.env` file with the target application URL and test account credential
 
 ```env
 BASE_URL=https://practicesoftwaretesting.com/
+API_BASE_URL=https://api.practicesoftwaretesting.com
 TEST_USER_EMAIL=your_test_email@example.com
 TEST_USER_PASSWORD=your_test_password
 ```
@@ -80,16 +84,22 @@ npx playwright install
 
 ```bash
 # Run all tests headlessly
-npm test
+npx playwright test
 
-# Run tests with browser visible
-npm run test:headed
+# Run ONLY API tests
+npx playwright test tests/api/
+
+# Run ONLY UI/E2E tests
+npx playwright test tests/e2e/
+
+# Run tests with browser visible (Headed Mode)
+npx playwright test tests/e2e/ --headed
 
 # Run tests in interactive UI mode (recommended for debugging)
-npm run test:ui
+npx playwright test tests/e2e/ --ui
 
 # View the HTML test report
-npm run report
+npx playwright show-report
 ```
 
 ---
@@ -119,9 +129,18 @@ docker run --rm --env-file .env playwright-tests
 │   ├── ProductDetailPage.ts # Product view, add to cart
 │   └── CheckoutPage.ts      # Multi-step checkout flow
 ├── tests/
-│   └── purchase-happy-path.spec.ts  # E2E purchase test
+│   ├── api/                 # Pure API testing suites
+│   │   ├── auth.api.spec.ts
+│   │   └── products.api.spec.ts
+│   └── e2e/                 # UI End-to-End tests
+│       └── purchase-happy-path.spec.ts
 ├── types/
 │   └── user.ts              # TypeScript interface for user data
+├── services/
+│   ├── BaseService.ts       # Initializes raw Playwright Context internally
+│   ├── ApiManager.ts        # Coordinates access to all API services
+│   ├── AuthService.ts       # Endpoint handlers for Authentication
+│   └── ProductService.ts    # Endpoint handlers for Products
 ├── .env.example             # Environment variable template
 ├── playwright.config.ts     # Playwright configuration
 ├── Dockerfile               # Container-based test execution
